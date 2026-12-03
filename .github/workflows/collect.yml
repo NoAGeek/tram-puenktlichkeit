@@ -73,4 +73,11 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run collect.yml --ref main
+        # Mehrere Versuche: hat GitHub kurz eine Störung (z. B. Fehler 502),
+        # würde sonst die ganze Kette abreißen.
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            gh workflow run collect.yml --ref main && exit 0
+            sleep 60
+          done
+          exit 1
