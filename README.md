@@ -46,11 +46,9 @@ streamlit run app.py              # Dashboard im Browser
 
 ### Dashboard
 
-`streamlit run app.py` öffnet eine Seite im Browser. Dort kann man Linien,
-Zeitraum und die Verspätungs-Grenze (2 bis 10 Minuten) wählen; Kennzahlen,
-Diagramme und die Tabelle der größten Verspätungen passen sich sofort an.
-Der Knopf „Neue Daten übernehmen“ macht dasselbe wie `build-trips`
-(vorher `git pull`, damit die neuesten Rohdaten da sind).
+`streamlit run app.py` öffnet eine Seite im Browser mit den Kennzahlen pro Linie,
+den drei Diagrammen und den 10 größten Verspätungen. Beim Öffnen werden neue
+Rohdaten automatisch übernommen (vorher `git pull`).
 
 Alle Einstellungen (Intervall, Schwellenwert, Linien) stehen in `config.toml`.
 
