@@ -31,3 +31,9 @@ def test_charts_survive_without_data(tmp_path):
     charts.plot_delayed_share({}, tmp_path / "a.png")
     charts.plot_delay_distribution([], tmp_path / "b.png")
     charts.plot_delay_by_hour([], tmp_path / "c.png")
+
+
+def test_band_names_use_chosen_threshold():
+    names = [name for name, _, _ in charts.band_names(300)]
+    assert names[2] == "1 bis 5 min zu spät"
+    assert names[3] == "mehr als 5 min zu spät"

@@ -10,7 +10,7 @@ Befehle:
 import argparse
 from pathlib import Path
 
-from tramcheck import analysis, charts, collector, storage, trips
+from tramcheck import analysis, charts, collector, storage, update
 from tramcheck.config import load_config
 
 
@@ -21,16 +21,9 @@ def cmd_collect(config, args) -> None:
 
 
 def cmd_build_trips(config, args) -> None:
-    conn = storage.connect(config.database_path)
-    raw_files = sorted(config.raw_dir.glob("*.db"))
-    imported = sum(storage.import_database(conn, path) for path in raw_files)
-    print(f"{len(raw_files)} Rohdaten-Dateien geprüft, {imported} neue Abfragen übernommen.")
-
-    observations = storage.load_observations(conn)
-    poll_times = storage.load_successful_poll_times(conn)
-    new_trips = trips.build_trips(observations, poll_times)
-    storage.replace_trips(conn, new_trips)
-    print(f"{len(new_trips)} Fahrten berechnet.")
+    raw_files, imported, trip_count = update.update_database(config)
+    print(f"{raw_files} Rohdaten-Dateien geprüft, {imported} neue Abfragen übernommen.")
+    print(f"{trip_count} Fahrten berechnet.")
 
 
 def cmd_report(config, args) -> None:

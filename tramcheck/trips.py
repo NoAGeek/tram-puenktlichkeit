@@ -15,6 +15,7 @@ Das fachliche Herzstück. Regeln:
    - ok:            alles andere
 """
 
+from bisect import bisect_right
 from datetime import datetime, timedelta
 
 from tramcheck import models
@@ -59,10 +60,15 @@ def has_disappeared(last_seen: datetime, successful_poll_times: list[datetime]) 
 
 
 def next_poll_after(last_seen: datetime, successful_poll_times: list[datetime]) -> datetime | None:
-    """Die erste erfolgreiche Abfrage nach ``last_seen``, oder ``None``."""
-    for poll_time in successful_poll_times:
-        if poll_time > last_seen:
-            return poll_time
+    """Die erste erfolgreiche Abfrage nach ``last_seen``, oder ``None``.
+
+    Die Liste ist sortiert. Darum suchen wir wie in einem Telefonbuch:
+    in der Mitte aufschlagen, dann vorne oder hinten weiter (``bisect``).
+    Das ist bei 24.000 Abfragezeiten viel schneller als alle durchzugehen.
+    """
+    index = bisect_right(successful_poll_times, last_seen)
+    if index < len(successful_poll_times):
+        return successful_poll_times[index]
     return None
 
 
@@ -76,6 +82,7 @@ def build_trip(observations: list[Departure], successful_poll_times: list[dateti
     """
     first = observations[0]
     last_seen = observations[-1].fetched_at
+    next_poll = next_poll_after(last_seen, successful_poll_times)
 
     with_real = [obs for obs in observations if obs.time_real is not None]
     final_time_real = with_real[-1].time_real if with_real else None
@@ -85,9 +92,9 @@ def build_trip(observations: list[Departure], successful_poll_times: list[dateti
         status = models.STATUS_NOT_SUPPORTED
     elif final_time_real is None:
         status = models.STATUS_NO_REALTIME
-    elif not has_disappeared(last_seen, successful_poll_times):
+    elif next_poll is None:  # gleiche Bedeutung wie: not has_disappeared(...)
         status = models.STATUS_UNSURE
-    elif next_poll_after(last_seen, successful_poll_times) - last_seen > MAX_GAP:
+    elif next_poll - last_seen > MAX_GAP:
         status = models.STATUS_UNSURE
     else:
         status = models.STATUS_OK

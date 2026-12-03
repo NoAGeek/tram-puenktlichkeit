@@ -41,7 +41,16 @@ Falls PowerShell das Aktivieren blockiert: einmalig
 python -m tramcheck collect       # Daten sammeln (endlos, Strg+C zum Beenden)
 python -m tramcheck build-trips   # Fahrten aus den Rohdaten berechnen
 python -m tramcheck report        # Kennzahlen + Diagramme in data/charts/
+streamlit run app.py              # Dashboard im Browser
 ```
+
+### Dashboard
+
+`streamlit run app.py` öffnet eine Seite im Browser. Dort kann man Linien,
+Zeitraum und die Verspätungs-Grenze (2 bis 10 Minuten) wählen; Kennzahlen,
+Diagramme und die Tabelle der größten Verspätungen passen sich sofort an.
+Der Knopf „Neue Daten übernehmen“ macht dasselbe wie `build-trips`
+(vorher `git pull`, damit die neuesten Rohdaten da sind).
 
 Alle Einstellungen (Intervall, Schwellenwert, Linien) stehen in `config.toml`.
 
@@ -58,6 +67,8 @@ tramcheck/
   trips.py       Beobachtungen -> Fahrten mit endgültiger Verspätung   (Mo)
   analysis.py    Kennzahlen pro Linie                                  (Mo)
   charts.py      matplotlib-Diagramme                                  (Mo)
+  update.py      Rohdaten übernehmen + Fahrten neu berechnen           (Mo)
+app.py           Dashboard (Streamlit)                                 (Mo)
 tests/
   fixtures/      echte API-Antworten vom 28.10.2026 + Sonderfälle
 ```
@@ -70,6 +81,7 @@ API -> api_client -> parser -> list[Departure] -> storage (polls + observations)
                                   build-trips:  trips.build_trips -> storage (trips)
                                                        |
                                   report:       analysis -> charts -> PNG
+                                  app.py:       analysis -> charts -> Browser
 ```
 
 ## Wer macht was

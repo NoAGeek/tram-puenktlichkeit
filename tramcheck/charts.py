@@ -48,6 +48,16 @@ DELAY_BANDS = [
 ]
 
 
+def band_names(threshold_seconds: int) -> list[tuple[str, str, str]]:
+    """``DELAY_BANDS`` mit der richtigen Minutenzahl in den Namen (z. B. 3 oder 5)."""
+    minutes = threshold_seconds // 60
+    names = DELAY_BANDS[:2] + [
+        (f"1 bis {minutes} min zu spät", *DELAY_BANDS[2][1:]),
+        (f"mehr als {minutes} min zu spät", *DELAY_BANDS[3][1:]),
+    ]
+    return names
+
+
 def delay_band(delay_seconds: int, threshold_seconds: int) -> int:
     """In welche Stufe von ``DELAY_BANDS`` fällt eine Verspätung? (0 bis 3)"""
     if delay_seconds < -60:
@@ -69,12 +79,12 @@ def ok_trips_by_line(trips: list[Trip]) -> dict[str, list[Trip]]:
 
 
 def save(fig, output_path: Path) -> None:
-    fig.tight_layout()
+    """Figur als PNG speichern und danach schließen (spart Speicher)."""
     fig.savefig(output_path, dpi=150)
     plt.close(fig)
 
 
-def plot_delayed_share(stats: dict[str, LineStats], output_path: Path, threshold_seconds: int = 180) -> None:
+def fig_delayed_share(stats: dict[str, LineStats], threshold_seconds: int = 180):
     """Balkendiagramm: Wie viel Prozent der Fahrten waren verspätet? Eine Zahl pro Linie."""
     lines = [line for line in sort_lines(stats) if stats[line].delayed_share is not None]
     shares = [stats[line].delayed_share * 100 for line in lines]
@@ -92,10 +102,11 @@ def plot_delayed_share(stats: dict[str, LineStats], output_path: Path, threshold
     ax.set_title(f"Wie oft ist die Bim mehr als {threshold_seconds // 60} Minuten zu spät?", loc="left")
     ax.set_ylim(0, max(shares + [5]) * 1.35)
     style_axes(ax)
-    save(fig, output_path)
+    fig.tight_layout()
+    return fig
 
 
-def plot_delay_distribution(trips: list[Trip], output_path: Path, threshold_seconds: int = 180) -> None:
+def fig_delay_distribution(trips: list[Trip], threshold_seconds: int = 180):
     """Gestapelter Balken pro Linie: Von 100 Fahrten waren so viele früh, pünktlich, spät.
 
     Nur Fahrten mit Status "ok" werden verwendet.
@@ -111,7 +122,7 @@ def plot_delay_distribution(trips: list[Trip], output_path: Path, threshold_seco
         total = sum(counts)
 
         left = 0.0
-        for (name, color, text_color), count in zip(DELAY_BANDS, counts):
+        for (name, color, text_color), count in zip(band_names(threshold_seconds), counts):
             width = count / total * 100
             ax.barh(row, width, left=left, height=0.6, color=color, edgecolor="white", linewidth=2,
                     label=name if row == 0 else None)
@@ -129,10 +140,11 @@ def plot_delay_distribution(trips: list[Trip], output_path: Path, threshold_seco
     ax.set_title("Von 100 Fahrten waren ...", loc="left")
     if lines:
         ax.legend(ncols=len(DELAY_BANDS), loc="upper left", bbox_to_anchor=(0, 0), frameon=False, fontsize=9)
-    save(fig, output_path)
+    fig.tight_layout()
+    return fig
 
 
-def plot_delay_by_hour(trips: list[Trip], output_path: Path, min_trips: int = 20) -> None:
+def fig_delay_by_hour(trips: list[Trip], min_trips: int = 20):
     """Balken pro Stunde: durchschnittliche Verspätung aller Linien zusammen.
 
     Stunden mit weniger als ``min_trips`` Fahrten werden weggelassen,
@@ -155,6 +167,22 @@ def plot_delay_by_hour(trips: list[Trip], output_path: Path, min_trips: int = 20
     ax.set_xticks(range(24), [f"{h}" for h in range(24)])
     ax.set_xlabel(f"Uhrzeit (Stunde); Lücke = weniger als {min_trips} Fahrten gemessen")
     ax.set_ylabel("Ø Minuten (über 0 = zu spät, unter 0 = zu früh)")
-    ax.set_title("Zu welcher Uhrzeit sind die Bims am unpünktlichsten? (alle Linien)", loc="left")
+    ax.set_title("Zu welcher Uhrzeit sind die Bims am unpünktlichsten?", loc="left")
     style_axes(ax)
-    save(fig, output_path)
+    fig.tight_layout()
+    return fig
+
+
+# Die fig_*-Funktionen oben geben das Diagramm zurück (das braucht das Dashboard).
+# Die plot_*-Funktionen speichern es als PNG (das braucht der report-Befehl).
+
+def plot_delayed_share(stats: dict[str, LineStats], output_path: Path, threshold_seconds: int = 180) -> None:
+    save(fig_delayed_share(stats, threshold_seconds), output_path)
+
+
+def plot_delay_distribution(trips: list[Trip], output_path: Path, threshold_seconds: int = 180) -> None:
+    save(fig_delay_distribution(trips, threshold_seconds), output_path)
+
+
+def plot_delay_by_hour(trips: list[Trip], output_path: Path, min_trips: int = 20) -> None:
+    save(fig_delay_by_hour(trips, min_trips), output_path)
